@@ -29,6 +29,15 @@ export default function Keys({ p }) {
       </div>
 
       <div className="card">
+        <h3>Cast photo engine</h3>
+        <p className="note">Shots that use cast photos run on fal's MiniMax H3 Max reference model with your fal key. It keeps each person's face from their photo. fal lists it at $0.05 a second at 480P, $0.08 at 768P and $0.16 at 1080P.</p>
+        <p className="mono">Resolution</p>
+        <Chips options={[['480P', '480P, cheapest'], ['768P', '768P'], ['1080P', '1080P']]} value={settings.refRes} onChange={(v) => updateSettings((s) => { s.refRes = v; })} />
+        <p className="mono">Seconds per clip</p>
+        <Chips options={[[5, '5 seconds'], [10, '10 seconds']]} value={settings.refSeconds} onChange={(v) => updateSettings((s) => { s.refSeconds = v; })} />
+      </div>
+
+      <div className="card">
         <h3>Shot writer</h3>
         <p className="note">Turns your idea into a shot list. Use Claude or Groq. If both are set, Claude is used. Claude writes text only. It cannot generate video, so clips always come from the video engines above.</p>
         <Field label="Claude API key" type="password" value={settings.claude} onChange={set('claude')} placeholder="sk-ant-..." autoComplete="off" />
@@ -47,8 +56,9 @@ export default function Keys({ p }) {
             <Field label="fal text to video" value={settings.falT2V} onChange={set('falT2V')} />
             <Field label="fal image to video" value={settings.falI2V} onChange={set('falI2V')} />
             <Field label="fal image" value={settings.falImg} onChange={set('falImg')} />
+            <Field label="fal cast photo video" value={settings.falRef} onChange={set('falRef')} />
             <div className="row">
-              <button type="button" className="btn ghost" onClick={() => updateSettings((s) => { ['hfVideo', 'hfImage', 'falT2V', 'falI2V', 'falImg'].forEach((k) => { s[k] = d[k]; }); })}>Reset to defaults</button>
+              <button type="button" className="btn ghost" onClick={() => updateSettings((s) => { ['hfVideo', 'hfImage', 'falT2V', 'falI2V', 'falImg', 'falRef'].forEach((k) => { s[k] = d[k]; }); })}>Reset to defaults</button>
             </div>
           </div>
         </details>

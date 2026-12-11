@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { newShot, pickedClip, uid } from '../lib/project';
-import { falImage, falVideo, hfImage, hfVideo, toFrame } from '../lib/engines';
+import { newShot, pickedClip, shotPeople, uid } from '../lib/project';
+import { REF_PRICE, falImage, falRefVideo, falVideo, hfImage, hfVideo, toFrame } from '../lib/engines';
 import { castFor, dedupe, newOnly, parseScript } from '../lib/script';
 import { Area, Chips, Field } from './ui';
 
@@ -103,6 +103,28 @@ export default function Shots({ p, go }) {
     }
     const st = live().settings;
     fail(id, '');
+    // Shots with cast photos always use the reference engine, so the real faces stay the same.
+    const cast = shotPeople(live().project, s);
+    if (cast.length) {
+      if (!st.fal) {
+        fail(id, 'This shot uses cast photos, which need your fal key in Keys.');
+        return 'fail';
+      }
+      let result = 'ok';
+      mark(id, 'Generating clip with cast photos');
+      try {
+        const pr = live().project;
+        const prompt = [s.prompt, s.motion, pr.style].filter(Boolean).join('. ');
+        const url = await falRefVideo({ settings: st, prompt, people: cast, aspect: pr.aspect, seconds: st.refSeconds, onStatus: (t) => mark(id, 'Clip: ' + t) });
+        const clip = { id: uid(), url, engine: 'fal-cast', at: Date.now() };
+        edit(id, (x) => { x.clips.push(clip); x.pick = clip.id; });
+      } catch (e) {
+        fail(id, e.message);
+        result = 'fail';
+      }
+      mark(id, '');
+      return result;
+    }
     if (st.engine !== 'fal' && !s.frame) {
       const framed = await makeFrame(id);
       if (framed !== 'ok') return framed;
@@ -190,6 +212,15 @@ export default function Shots({ p, go }) {
   }
 
   const missing = project.shots.filter((s) => !s.clips.length).length;
+  const withPhotos = (project.people || []).filter((x) => x.photo && x.name.trim());
+  const perClip = (REF_PRICE[settings.refRes] || 0.08) * (Number(settings.refSeconds) || 5);
+  const castMissing = project.shots.filter((s) => !s.clips.length && shotPeople(project, s).length).length;
+  const money = (n) => '$' + n.toFixed(2);
+
+  function toggleWho(shot, id) {
+    const now = shotPeople(project, shot).map((x) => x.id);
+    edit(shot.id, (x) => { x.who = now.includes(id) ? now.filter((w) => w !== id) : [...now, id]; });
+  }
   const repeats = project.shots.length - dedupe(project.shots).length;
 
   function clearAll() {
@@ -225,6 +256,7 @@ export default function Shots({ p, go }) {
             {repeats > 0 && <button type="button" className="btn ghost" onClick={() => update((d) => { d.shots = dedupe(d.shots); })}>Remove {repeats} duplicate shot{repeats > 1 ? 's' : ''}</button>}
             {project.shots.length > 0 && <button type="button" className="btn ghost" onClick={clearAll}>{confirm === 'all' ? 'Tap again to delete every shot' : 'Clear all shots'}</button>}
           </div>
+          {castMissing > 0 && <p className="note">{castMissing} missing clip{castMissing > 1 ? 's use' : ' uses'} cast photos on fal, about {money(perClip)} each at {settings.refRes}, {settings.refSeconds} seconds. Around {money(perClip * castMissing)} for all of them, before retakes.</p>}
           {repeats > 0 && <p className="err">{repeats} shot{repeats > 1 ? 's are' : ' is'} repeated. Remove the duplicates before generating, or you pay for the same clip twice.</p>}
           {allNote && <p className="err">{allNote}</p>}
           {splitNote && <p className="note">{splitNote}</p>}
@@ -245,6 +277,20 @@ export default function Shots({ p, go }) {
               </div>
               <Area label="What we see" value={s.prompt} onChange={(v) => setPrompt(s.id, v)} placeholder="Wide shot of an old ferryman poling a narrow boat across a misty river at dawn" />
               <Field label="What moves" value={s.motion} onChange={(v) => edit(s.id, (x) => { x.motion = v; })} placeholder="the boat glides forward, slow push in" />
+              {withPhotos.length > 0 && (() => {
+                const inShot = shotPeople(project, s).map((x) => x.id);
+                return (
+                  <>
+                    <p className="mono">In this shot</p>
+                    <div className="chips">
+                      {withPhotos.map((x) => (
+                        <button key={x.id} type="button" className="chip" aria-pressed={inShot.includes(x.id)} onClick={() => toggleWho(s, x.id)}>{x.name}</button>
+                      ))}
+                    </div>
+                    {inShot.length > 0 && <p className="note">Uses {inShot.length} cast photo{inShot.length > 1 ? 's' : ''} on fal, about {money(perClip)} per take. No start frame needed.</p>}
+                  </>
+                );
+              })()}
 
               <div className="frame">
                 <div className={'thumb' + (tall ? ' tall' : '')}>{s.frame ? <img src={s.frame} alt={'Start frame for ' + s.title} /> : 'No frame'}</div>

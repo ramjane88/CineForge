@@ -3,8 +3,9 @@
 Turn an idea into a short film in the browser.
 
 1. **Idea**: describe the film. The shot writer breaks it into shots.
-2. **Shots**: each shot gets a start frame, then an engine animates it into a real clip. Regenerate takes and pick the best.
-3. **Film**: watch the clips back to back and export one video file.
+2. **Cast photos** (optional): add one face photo per character on the Idea tab. Any shot that names a character, or has them ticked, is made on fal's reference model so the same real face appears in every clip.
+3. **Shots**: each shot gets a start frame, then an engine animates it into a real clip. Regenerate takes and pick the best.
+4. **Film**: watch the clips back to back and export one video file.
 
 Stack: Next.js 14 (App Router) on Vercel. No database. The project lives in the browser.
 
@@ -16,6 +17,7 @@ This branch (`web`) is separate from the Android project on `main`.
 | --- | --- | --- |
 | Start frame | FLUX.1 schnell Space on Hugging Face | `fal-ai/flux/schnell` |
 | Clip | Wan 2.2 image to video Space on Hugging Face | Wan 2.2 Turbo on fal.ai, text or image to video, listed at $0.05 per clip at 480p |
+| Clip with cast photos | none | MiniMax H3 Max reference to video on fal.ai, keeps faces from photos, listed at $0.08 a second at 768P |
 | Shot list | Groq | Groq |
 
 Keys are pasted in the Keys tab and stay in the browser. Model ids are editable there, because providers rename and retire models. fal lists its Wan 2.2 endpoints for removal on 4 January 2027.

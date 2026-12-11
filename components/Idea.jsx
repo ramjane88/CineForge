@@ -5,6 +5,7 @@ import { newShot } from '../lib/project';
 import { writeShots } from '../lib/engines';
 import { newOnly, parseScript } from '../lib/script';
 import { Area, Chips, Field } from './ui';
+import Cast from './Cast';
 
 export default function Idea({ p, go }) {
   const { project, settings, update, setAutoRun } = p;
@@ -96,6 +97,8 @@ export default function Idea({ p, go }) {
         {!settings.groq && !settings.claude && <p className="note">The shot writer needs a Claude or Groq key. Add one in Keys, or write shots by hand.</p>}
       </div>
     </section>
+
+    <Cast p={p} />
 
     <section>
       <h2>Or paste a finished script</h2>
